@@ -28,6 +28,127 @@
     ]
   },
   {
+    "id": "bank-ng-fx",
+    "name": "Nigerian bank FX window (NGN → USD)",
+    "role": "fx",
+    "justification": "The official way out of the naira: the bank sells you dollars into a domiciliary account — at a decent rate, if and when its allocation covers you.",
+    "accepts": { "currency": "NGN", "form": "bank-balance", "venue": "NG" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "NG" },
+    "fee": { "percentBps": 50, "fixed": 25000 },
+    "fx": { "midRate": 0.00060606, "spreadBps": 100 },
+    "time": { "minMinutes": 1440, "maxMinutes": 14400, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 165000000,
+      "currency": "NGN",
+      "reason": "Banks ration their USD allocation. Tickets beyond roughly $100k queue for the next window, get split across days, or need approvals that take longer than the transfer."
+    },
+    "riskScore": 3,
+    "riskFactors": [
+      "The allocation may simply not materialise this week",
+      "Documentation requirements can change while your request is queued",
+      "The rate you finally get is the rate on fill day, not on request day"
+    ],
+    "failureModes": [
+      {
+        "id": "allocation-shortfall",
+        "label": "USD allocation runs out",
+        "trigger": "The bank's weekly dollar allocation is exhausted before your ticket fills",
+        "consequence": "Request rolls to the next window. Days pass; nothing else in the route can start."
+      },
+      {
+        "id": "document-query",
+        "label": "Documentation queried",
+        "trigger": "Compliance asks for supporting documents mid-queue",
+        "consequence": "The clock resets while you respond. The naira sits at the bank, unconverted."
+      }
+    ]
+  },
+  {
+    "id": "swift-wire",
+    "name": "SWIFT outbound wire",
+    "role": "transfer",
+    "justification": "The only way a bank balance leaves Nigeria as dollars: an instruction to the bank's US correspondent, released once and then out of your hands.",
+    "accepts": { "currency": "USD", "form": "bank-balance", "venue": "NG" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "US" },
+    "fee": { "percentBps": 0, "fixed": 40 },
+    "time": { "minMinutes": 1440, "maxMinutes": 2880, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 5000000,
+      "currency": "USD",
+      "reason": "The sending bank's outward limit without pre-advice; bigger tickets need the correspondent warned in advance."
+    },
+    "riskScore": 2,
+    "riskFactors": [
+      "Irrevocable once released — recalls are a favour, not a right",
+      "Cut-off times: miss the window and the value date slips a day"
+    ],
+    "failureModes": [
+      {
+        "id": "routing-error",
+        "label": "Routing detail error",
+        "trigger": "A wrong or stale correspondent detail in the payment instruction",
+        "consequence": "The wire bounces back after several days, minus everyone's fees, and has to be re-sent."
+      }
+    ]
+  },
+  {
+    "id": "correspondent-bank",
+    "name": "US correspondent bank",
+    "role": "transfer",
+    "justification": "Dollars clear through New York whether you like it or not; this is the hop where someone else's compliance policy decides how fast your money moves.",
+    "accepts": { "currency": "USD", "form": "bank-balance", "venue": "US" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "fee": { "percentBps": 0, "fixed": 30 },
+    "time": { "minMinutes": 1440, "maxMinutes": 4320, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 25000000,
+      "currency": "USD",
+      "reason": "Clearing capacity is not the constraint here — scrutiny is. Large or unusual flows move slower, not smaller."
+    },
+    "riskScore": 4,
+    "riskFactors": [
+      "Sanctions screening treats Nigeria-origin wires to Asia as worth a second look",
+      "The lifting fee is deducted from the principal — the amount that arrives is not the amount that left",
+      "There is no status API; while it is in flight, nobody can tell you where it is"
+    ],
+    "failureModes": [
+      {
+        "id": "compliance-hold",
+        "label": "Compliance hold in New York",
+        "trigger": "Screening flags the wire for a request for information",
+        "consequence": "The money freezes mid-Atlantic while lawyers exchange PDFs. Days at best, weeks at worst, and no one on either end can hurry it."
+      }
+    ]
+  },
+  {
+    "id": "bank-hk-inbound",
+    "name": "Hong Kong bank inbound credit",
+    "role": "settlement",
+    "justification": "A wire that reaches Hong Kong still has to be accepted: screened, name-checked, and credited before the balance is anyone's to spend.",
+    "accepts": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "fee": { "percentBps": 0, "fixed": 10 },
+    "time": { "minMinutes": 240, "maxMinutes": 2880, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 10000000,
+      "currency": "USD",
+      "reason": "Inbound credits above this trip enhanced due diligence and wait for a human."
+    },
+    "riskScore": 2,
+    "riskFactors": [
+      "First-time receipts from a new counterparty invite source-of-funds questions",
+      "Beneficiary name matching is exact, not generous"
+    ],
+    "failureModes": [
+      {
+        "id": "inbound-review",
+        "label": "Inbound credit held for review",
+        "trigger": "New counterparty, unusual amount, or a near-miss on the name check",
+        "consequence": "Funds sit uncredited while the bank asks questions. The wire arrived; the money hasn't."
+      }
+    ]
+  },
+  {
     "id": "otc-ng-usdt",
     "name": "Lagos OTC desk (NGN → USDT)",
     "role": "fx",
@@ -60,6 +181,42 @@
         "label": "Desk runs out of dollars",
         "trigger": "Transaction size exceeds the desk's inventory for the day",
         "consequence": "Fills partially or not at all. Naira sits with the desk until they can source the balance."
+      }
+    ]
+  },
+  {
+    "id": "otc-ng-usdc",
+    "name": "Lagos OTC desk (NGN → USDC)",
+    "role": "fx",
+    "justification": "The same desk, the regulated-issuer token: cleaner to redeem at the far end, but the USDC book in Lagos is thinner than the USDT one and the spread says so.",
+    "accepts": { "currency": "NGN", "form": "bank-balance", "venue": "NG" },
+    "emits": { "currency": "USDC", "form": "token", "venue": "SOLANA" },
+    "fee": { "percentBps": 25, "fixed": 0 },
+    "fx": { "midRate": 0.00060606, "spreadBps": 220 },
+    "time": { "minMinutes": 30, "maxMinutes": 300, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 40000000,
+      "currency": "NGN",
+      "reason": "Half the USDT book: most Lagos flow wants USDT on Tron, so the desk holds less USDC and re-stocks it slower."
+    },
+    "riskScore": 4,
+    "riskFactors": [
+      "Thinner book than USDT — big tickets move the price against you",
+      "Quoted rate is held for minutes, not hours",
+      "Desk is taking principal risk between your payment and their delivery"
+    ],
+    "failureModes": [
+      {
+        "id": "rate-expired",
+        "label": "Quote expires before funding lands",
+        "trigger": "Collection takes longer than the desk's quote window",
+        "consequence": "Rate is re-struck at the current level, usually worse. The route completes but costs more than modelled."
+      },
+      {
+        "id": "thin-book",
+        "label": "USDC book too thin",
+        "trigger": "Ticket exceeds what the desk holds in USDC today",
+        "consequence": "Partial fill, or an offer to switch you to USDT. Either way, not the trade you asked for."
       }
     ]
   },
@@ -99,6 +256,71 @@
     ]
   },
   {
+    "id": "chain-solana",
+    "name": "Solana network transfer",
+    "role": "transfer",
+    "justification": "The USDC leg's rail: settles in seconds for a fraction of a cent, day or night, at any size the desks can actually fill.",
+    "accepts": { "currency": "USDC", "form": "token", "venue": "SOLANA" },
+    "emits": { "currency": "USDC", "form": "token", "venue": "SOLANA" },
+    "fee": { "percentBps": 0, "fixed": 0.01 },
+    "time": { "minMinutes": 1, "maxMinutes": 2, "availability": "24/7" },
+    "capacity": {
+      "maxPerTransaction": 100000000,
+      "currency": "USDC",
+      "reason": "No protocol ceiling worth modelling; the constraint is always the desks on either side, never the chain."
+    },
+    "riskScore": 2,
+    "riskFactors": [
+      "Transfers are irreversible once signed",
+      "A first-time recipient needs a token account created before the balance shows",
+      "The network has a history of brief congestion episodes"
+    ],
+    "failureModes": [
+      {
+        "id": "wrong-address",
+        "label": "Sent to the wrong address",
+        "trigger": "A mistyped or wrong-network address",
+        "consequence": "Funds are unrecoverable. Irreversibility cuts both ways."
+      },
+      {
+        "id": "no-token-account",
+        "label": "Recipient has no token account",
+        "trigger": "First-ever USDC receipt at the destination wallet",
+        "consequence": "The transfer needs an account created first — a small extra cost and a stall until it exists."
+      }
+    ]
+  },
+  {
+    "id": "issuer-usdc-redeem",
+    "name": "USDC issuer redemption",
+    "role": "fx",
+    "justification": "The token's par promise made real: the issuer burns your USDC and wires actual dollars — no spread, no desk, but on banking hours and inside daily tiers.",
+    "accepts": { "currency": "USDC", "form": "token", "venue": "SOLANA" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "fee": { "percentBps": 0, "fixed": 0 },
+    "fx": { "midRate": 1.0, "spreadBps": 0 },
+    "time": { "minMinutes": 240, "maxMinutes": 2880, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 10000000,
+      "currency": "USDC",
+      "reason": "The issuer's daily gross redemption tier: above it, overage fees start and same-day stops being same-day."
+    },
+    "riskScore": 2,
+    "riskFactors": [
+      "Institutional onboarding required — this door is not open to walk-ins",
+      "Banking cut-offs decide whether today's redemption is today's wire",
+      "Large redemptions are tiered and fee'd, and the tiers are the issuer's to change"
+    ],
+    "failureModes": [
+      {
+        "id": "redemption-queued",
+        "label": "Redemption queued past cut-off",
+        "trigger": "Instruction lands after the banking cut-off or over the daily tier",
+        "consequence": "The wire moves to the next business day. The tokens are burned; the dollars are in transit limbo overnight."
+      }
+    ]
+  },
+  {
     "id": "otc-hk-usd",
     "name": "Hong Kong liquidity desk (USDT → USD)",
     "role": "fx",
@@ -129,6 +351,36 @@
     ]
   },
   {
+    "id": "orchestrator-ngn-usd",
+    "name": "Stablecoin orchestrator (NGN → USD, bundled)",
+    "role": "transfer",
+    "justification": "The whole corridor as a service: one counterparty runs the desk, the chain, and the redemption behind one API — you pay for the bundle and inherit its limits.",
+    "accepts": { "currency": "NGN", "form": "bank-balance", "venue": "NG" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "fee": { "percentBps": 110, "fixed": 0, "minimum": 80000 },
+    "fx": { "midRate": 0.00060606, "spreadBps": 200 },
+    "time": { "minMinutes": 60, "maxMinutes": 480, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 400000000,
+      "currency": "NGN",
+      "reason": "Per-transaction ceiling on the bundled service; above roughly $250k they want the trade pre-arranged, which is the DIY route with extra steps."
+    },
+    "riskScore": 2,
+    "riskFactors": [
+      "One counterparty holds the whole flow — concentration is the price of convenience",
+      "Their compliance can freeze a payment mid-flight and yours can't unfreeze it",
+      "All-in pricing is clean but opaque; you cannot see which leg cost what"
+    ],
+    "failureModes": [
+      {
+        "id": "kyb-review",
+        "label": "Counterparty review mid-flow",
+        "trigger": "The orchestrator's periodic review lands while your payment is in flight",
+        "consequence": "Everything pauses until their questions are answered. One throat to choke is also one throat that chokes."
+      }
+    ]
+  },
+  {
     "id": "bank-hk-payout",
     "name": "Hong Kong bank payout",
     "role": "payout",
@@ -153,6 +405,34 @@
         "label": "Beneficiary name mismatch",
         "trigger": "Account name does not match the instruction exactly",
         "consequence": "Payment is returned, minus fees, after several days. Nobody is told until it bounces."
+      }
+    ]
+  },
+  {
+    "id": "payout-partner-hk",
+    "name": "Hong Kong payout partner",
+    "role": "payout",
+    "justification": "The fintech last mile: API-driven, minutes not hours, priced as a percentage — faster than the bank until the moment its automation says no.",
+    "accepts": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "fee": { "percentBps": 30, "fixed": 0, "minimum": 12 },
+    "time": { "minMinutes": 5, "maxMinutes": 120, "availability": "24/7" },
+    "capacity": {
+      "maxPerTransaction": 1000000,
+      "currency": "USD",
+      "reason": "Instant-rail ceiling; anything larger drops to the RTGS cycle, which is the bank payout with a different logo."
+    },
+    "riskScore": 2,
+    "riskFactors": [
+      "Automated name matching is strict — machines don't use judgement on near-misses",
+      "An API outage stops payouts entirely, and you find out from a status page"
+    ],
+    "failureModes": [
+      {
+        "id": "payout-return",
+        "label": "Automated payout return",
+        "trigger": "Name check fails or the partner's risk model dislikes the payment",
+        "consequence": "Instant return, minus the fee. Fast rails fail fast too."
       }
     ]
   }

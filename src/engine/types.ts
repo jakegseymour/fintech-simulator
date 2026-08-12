@@ -38,6 +38,7 @@ export type AssetForm =
  */
 export type Venue =
   | 'NG' // in the Nigerian banking system
+  | 'US' // in the US banking system — USD clears through New York
   | 'HK' // in the Hong Kong banking system
   | 'CN' // in the mainland Chinese banking system
   | 'TRON' // on the Tron chain

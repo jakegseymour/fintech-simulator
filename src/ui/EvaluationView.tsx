@@ -13,6 +13,7 @@ import { formatBps, formatMinutesRange, formatMoney } from './format.ts'
 
 const VENUE_LABEL: Record<Asset['venue'], string> = {
   NG: 'Nigeria',
+  US: 'United States',
   HK: 'Hong Kong',
   CN: 'China',
   TRON: 'Tron',

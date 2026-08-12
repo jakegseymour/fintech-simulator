@@ -1,18 +1,17 @@
 import type { Component } from './types.ts'
+import { validateComponents } from './validate.ts'
 import raw from '../data/components.json'
 
 /**
- * The one place the component data crosses from untyped JSON into the typed
- * engine.
+ * The one place component data crosses from JSON into the typed engine.
  *
- * TypeScript reads a JSON import structurally: it sees `"role": "fx"` as a
- * plain `string`, not as the `ComponentRole` union, so an assertion is needed
- * here or the literal types are lost everywhere downstream. Keeping that
- * assertion in exactly one module means there is exactly one place that can lie
- * about the data — and one obvious place to add a real runtime validator when
- * the world chat starts handing over components in volume.
+ * The crossing is validated, not asserted: validateComponents checks every
+ * field, every enum, and the cross-field invariants (fx exactly when the
+ * currency changes, capacity denominated in the accepted currency), and
+ * throws at module load with a list of everything wrong. Bad data breaks the
+ * page loudly at startup — never an evaluation quietly at runtime.
  */
-export const components = raw as Component[]
+export const components: Component[] = validateComponents(raw)
 
 export function componentById(id: string): Component {
   const found = components.find((c) => c.id === id)
