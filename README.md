@@ -7,6 +7,8 @@ and what breaks.
 
 The point is to **operate** the financial system, not inspect it.
 
+**Live:** https://fintech-simulator-vert.vercel.app
+
 > All figures in this simulator are authored estimates, labelled illustrative
 > in-app. They are not quoted rates and should not be used to price anything.
 
