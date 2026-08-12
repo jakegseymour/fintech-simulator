@@ -14,19 +14,19 @@ The point is to **operate** the financial system, not inspect it.
 
 ## Status
 
-**Session 3 complete.** The evaluator's output is now readable: an outcome
-row (sent / received / route cost / time), the route hop by hop with each
-node's justification and costs, the binding capacity, where the risk sits,
-and what can go wrong — all in words. The raw JSON survives behind a
-disclosure at the bottom. Route still hardcoded; the click-to-add builder
-and missions are later sessions.
+**Session 4 complete.** The route is now built by clicking: a palette of
+components (with connect hints asked of the engine, never re-derived in the
+UI), removable hop chips, and an editable principal. Clicks are never
+blocked — a component that won't connect is added anyway, and the evaluation
+below explains where the route stops and why. Missions are the remaining
+piece.
 
 | File | What it is |
 | ---- | ---------- |
 | [`src/engine/types.ts`](src/engine/types.ts) | The vocabulary — components, assets, routes, results |
 | [`src/engine/evaluate.ts`](src/engine/evaluate.ts) | `evaluate(route)`, the pure function |
 | [`src/data/components.json`](src/data/components.json) | 5 components, illustrative figures |
-| [`src/routes/hardcoded.ts`](src/routes/hardcoded.ts) | The one route, temporary until the builder exists |
+| [`src/ui/RouteBuilder.tsx`](src/ui/RouteBuilder.tsx) | The click-to-add builder — stateless; state lives in `App` |
 | [`src/ui/EvaluationView.tsx`](src/ui/EvaluationView.tsx) | The view — a pure function of the engine's output |
 | [`src/ui/format.ts`](src/ui/format.ts) | Money / time / bps display helpers |
 

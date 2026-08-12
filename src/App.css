@@ -243,6 +243,179 @@ section h2 {
   font-size: 0.88rem;
 }
 
+/* --- builder ---------------------------------------------------------- */
+
+.principal {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.principal-label {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.principal-field {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.35rem 0.7rem;
+  background: var(--bg);
+}
+
+.principal-field:focus-within {
+  border-color: var(--accent);
+}
+
+.principal-field input {
+  font: inherit;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  background: none;
+  border: none;
+  outline: none;
+  padding: 0;
+  width: 11ch;
+}
+
+.route-line {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.route-empty {
+  font-size: 0.85rem;
+}
+
+.route-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.route-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--text-strong);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.25rem 0.4rem 0.25rem 0.7rem;
+}
+
+.route-chip-n {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+}
+
+.route-chip-x {
+  font: inherit;
+  line-height: 1;
+  color: var(--text);
+  background: none;
+  border: none;
+  padding: 0 0.3rem;
+  cursor: pointer;
+}
+
+.route-chip-x:hover {
+  color: var(--danger);
+}
+
+.route-clear {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  cursor: pointer;
+}
+
+.route-clear:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.palette {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.palette-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.7rem 0.85rem;
+  cursor: pointer;
+}
+
+.palette-item:hover {
+  border-color: var(--accent);
+}
+
+.palette-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.palette-role {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.08rem 0.45rem;
+}
+
+.palette-fit {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--accent);
+}
+
+.palette-fit-no {
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.builder-hint {
+  margin-top: 0.9rem;
+  font-size: 0.8rem;
+}
+
 .raw-wrap summary {
   cursor: pointer;
   font-family: var(--mono);

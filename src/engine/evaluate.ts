@@ -23,6 +23,21 @@ function describeAsset(a: Asset): string {
 }
 
 /**
+ * Would `next` connect if appended to this route? Same rules evaluate()
+ * enforces: an empty route needs the principal's currency; otherwise the
+ * previous hop's emitted asset must match on all three axes.
+ *
+ * The palette uses this for hints only — clicks are never blocked. The UI
+ * asking the engine, rather than re-implementing the rule, is the point: one
+ * definition of "connects", used everywhere.
+ */
+export function canAppend(route: Route, next: Component): boolean {
+  const tail = route.hops.at(-1)
+  if (!tail) return route.principal.currency === next.accepts.currency
+  return assetsMatch(tail.emits, next.accepts)
+}
+
+/**
  * Apply one component's fee to an amount. Returns the fee itself, not the net,
  * so the caller can report it.
  */
@@ -75,6 +90,16 @@ export function evaluate(route: Route): Evaluation {
       riskFactors: [],
       failurePoints: [],
     }
+  }
+
+  // Sending nothing is not a route, and fixed fees on a zero principal would
+  // otherwise walk the amount negative — a nonsense the engine refuses to emit.
+  if (route.principal.amount <= 0) {
+    breaks.push({
+      hopIndex: -1,
+      kind: 'nothing-to-send',
+      explanation: 'There is nothing to send. Enter an amount and the route can be judged.',
+    })
   }
 
   // The sender's money has to be something the first component will take.

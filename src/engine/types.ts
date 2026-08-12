@@ -194,7 +194,7 @@ export type Route = {
 export type RouteBreak = {
   /** Index of the hop where it breaks; -1 means the route's entry point. */
   hopIndex: number
-  kind: 'no-hops' | 'principal-mismatch' | 'asset-mismatch' | 'over-capacity'
+  kind: 'no-hops' | 'nothing-to-send' | 'principal-mismatch' | 'asset-mismatch' | 'over-capacity'
   /** Plain-language explanation. The product is the explanation, not the number. */
   explanation: string
 }
