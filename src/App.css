@@ -243,6 +243,115 @@ section h2 {
   font-size: 0.88rem;
 }
 
+/* --- missions --------------------------------------------------------- */
+
+.mission-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mission-btn {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+}
+
+.mission-btn:hover {
+  border-color: var(--accent);
+}
+
+.mission-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text-strong);
+}
+
+.mission-btn-n {
+  color: var(--accent);
+}
+
+.mission-card {
+  margin-top: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+}
+
+.mission-card h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.mission-brief {
+  font-size: 0.9rem;
+}
+
+.mission-ask {
+  margin-top: 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.verdicts {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0.9rem 0 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.verdict {
+  display: flex;
+  gap: 0.55rem;
+  align-items: baseline;
+}
+
+.verdict strong {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.verdict-mark {
+  font-family: var(--mono);
+  flex: none;
+}
+
+.verdict-met .verdict-mark {
+  color: var(--accent);
+}
+
+.verdict-unmet .verdict-mark {
+  color: var(--danger);
+}
+
+.verdict-pending .verdict-mark {
+  opacity: 0.6;
+}
+
+.mission-done {
+  margin-top: 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.5rem 0.8rem;
+  display: inline-block;
+}
+
 /* --- builder ---------------------------------------------------------- */
 
 .principal {
@@ -273,6 +382,13 @@ section h2 {
 
 .principal-field:focus-within {
   border-color: var(--accent);
+}
+
+.principal-fixed {
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
 }
 
 .principal-field input {

@@ -14,14 +14,14 @@ The point is to **operate** the financial system, not inspect it.
 
 ## Status
 
-**Session 5 complete.** The world is populated: 14 components covering every
-role, giving three genuinely different ways across the corridor — the
-traditional path (bank FX window → SWIFT → US correspondent → HK inbound),
-the stablecoin paths (USDT/Tron and USDC/Solana with issuer redemption), and
-an orchestrator bundle — plus the pieces to mix them. Figures are authored
-from corridor research and labelled illustrative in-app. The JSON boundary
-is now validated at load (every field, every enum, the cross-field
-invariants), not cast. Missions are the remaining piece.
+**Session 6 complete.** Missions 1–5 of the arc are playable: pick a mission
+and it fixes the ask, restricts the palette, and judges your route live —
+each constraint explained in words by `judgeMission()`, a pure function like
+the evaluator. The arc: the old way → the new way under a two-day guarantee →
+a cost ceiling and a deadline at once → $5M where most doors are too small →
+a fifteen-hour cut-off paid for by last week's treasury positioning. Free
+play remains the default. Remaining for V1: mission 6, the mid-route shock
+that forces a reroute — the failure-injection mechanic.
 
 | File | What it is |
 | ---- | ---------- |
@@ -29,6 +29,9 @@ invariants), not cast. Missions are the remaining piece.
 | [`src/engine/evaluate.ts`](src/engine/evaluate.ts) | `evaluate(route)`, the pure function |
 | [`src/data/components.json`](src/data/components.json) | 14 components, researched, illustrative figures |
 | [`src/engine/validate.ts`](src/engine/validate.ts) | Runtime validation at the JSON boundary |
+| [`src/engine/judge.ts`](src/engine/judge.ts) | `judgeMission(mission, evaluation)`, verdicts in words |
+| [`src/data/missions.json`](src/data/missions.json) | The mission arc, 5 of 6 |
+| [`src/ui/MissionPanel.tsx`](src/ui/MissionPanel.tsx) | Picker, brief, and live verdicts |
 | [`src/ui/RouteBuilder.tsx`](src/ui/RouteBuilder.tsx) | The click-to-add builder — stateless; state lives in `App` |
 | [`src/ui/EvaluationView.tsx`](src/ui/EvaluationView.tsx) | The view — a pure function of the engine's output |
 | [`src/ui/format.ts`](src/ui/format.ts) | Money / time / bps display helpers |

@@ -13,12 +13,15 @@ import type {
  * Two assets connect only if they agree on all three axes. Same currency in a
  * different form (USD in a bank vs USDT in a wallet) does not connect, and
  * neither does the same currency in the same form in a different country.
+ *
+ * Exported because the mission judge asks the same question of the arrival
+ * constraint — one definition of "the same asset", used everywhere.
  */
-function assetsMatch(a: Asset, b: Asset): boolean {
+export function assetsMatch(a: Asset, b: Asset): boolean {
   return a.currency === b.currency && a.form === b.form && a.venue === b.venue
 }
 
-function describeAsset(a: Asset): string {
+export function describeAsset(a: Asset): string {
   return `${a.currency} as ${a.form} in ${a.venue}`
 }
 
@@ -80,6 +83,7 @@ export function evaluate(route: Route): Evaluation {
       hops: [],
       sent: route.principal,
       received: null,
+      finalAsset: null,
       idealReceived: null,
       totalCostBps: null,
       minMinutes: 0,
@@ -228,6 +232,7 @@ export function evaluate(route: Route): Evaluation {
     hops,
     sent: route.principal,
     received,
+    finalAsset: valid ? route.hops[route.hops.length - 1].emits : null,
     idealReceived,
     totalCostBps,
     minMinutes,

@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import './App.css'
 import { evaluate } from './engine/evaluate.ts'
+import { judgeMission } from './engine/judge.ts'
 import { componentById, components } from './engine/components.ts'
+import { missionById, missions } from './engine/missions.ts'
 import type { Route } from './engine/types.ts'
 import { EvaluationView } from './ui/EvaluationView.tsx'
+import { MissionPanel } from './ui/MissionPanel.tsx'
 import { RouteBuilder } from './ui/RouteBuilder.tsx'
 
 const buildDate = new Date(__BUILD_TIME__)
@@ -18,21 +21,32 @@ const INITIAL_HOP_IDS = [
 ]
 
 function App() {
-  // The only state in the app: what the player is sending, and the hops
-  // they've clicked together. The amount is kept as a digit string because
-  // that is what the input field actually holds; it becomes a number at the
-  // moment the Route is assembled.
+  // All the state in the app: what the player is sending, the hops they've
+  // clicked together, and which mission (if any) frames the work. The amount
+  // is kept as a digit string because that is what the input field actually
+  // holds; it becomes a number at the moment the Route is assembled.
   const [principalDigits, setPrincipalDigits] = useState('16500000')
   const [hopIds, setHopIds] = useState(INITIAL_HOP_IDS)
+  const [missionId, setMissionId] = useState<string | null>(null)
 
-  // Everything else is derived during render, not stored. evaluate() is pure
-  // and the route is five hops, so recomputing on every keystroke costs
-  // nothing and there is no second copy of the truth to keep in sync.
+  // Everything else is derived during render, not stored. A mission fixes the
+  // principal and restricts the palette; free play is the absence of one.
+  const mission = missionId === null ? null : missionById(missionId)
   const route: Route = {
-    principal: { amount: Number(principalDigits || '0'), currency: 'NGN' },
+    principal: mission
+      ? mission.principal
+      : { amount: Number(principalDigits || '0'), currency: 'NGN' },
     hops: hopIds.map(componentById),
   }
   const result = evaluate(route)
+  const verdict = mission ? judgeMission(mission, result) : null
+
+  // Switching context resets the board: a mission starts from an empty route,
+  // free play starts from the known-good stablecoin path.
+  const selectMission = (id: string | null) => {
+    setMissionId(id)
+    setHopIds(id === null ? INITIAL_HOP_IDS : [])
+  }
 
   return (
     <main>
@@ -46,14 +60,21 @@ function App() {
       </header>
 
       <p className="route-note">
-        It starts on the stablecoin path. Change the amount, remove a hop, or
-        clear it and click a route together yourself — the evaluator re-judges
-        on every change.
+        Pick a mission and build a route that satisfies it — or stay in free
+        play and tinker. The evaluator re-judges on every change.
       </p>
 
+      <MissionPanel
+        missions={missions}
+        selectedId={missionId}
+        verdict={verdict}
+        onSelect={selectMission}
+      />
+
       <RouteBuilder
-        palette={components}
+        palette={mission ? mission.palette.map(componentById) : components}
         route={route}
+        principalLocked={mission !== null}
         onPrincipalChange={setPrincipalDigits}
         onAdd={(id) => setHopIds((prev) => [...prev, id])}
         onRemove={(index) => setHopIds((prev) => prev.filter((_, i) => i !== index))}

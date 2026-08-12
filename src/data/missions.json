@@ -1,0 +1,99 @@
+[
+  {
+    "id": "m1-the-old-way",
+    "title": "The old way",
+    "brief": "A Lagos importer owes a Hong Kong supplier $10,000 for a container of machine parts. The finance manager wants it done the way the bank taught her father: paperwork, patience, and the official rate. Move it entirely on bank rails, and see what the textbook route actually costs — and how long the supplier waits.",
+    "principal": { "amount": 16500000, "currency": "NGN" },
+    "palette": [
+      "psp-ng-collection",
+      "bank-ng-fx",
+      "swift-wire",
+      "correspondent-bank",
+      "bank-hk-inbound",
+      "bank-hk-payout"
+    ],
+    "constraints": {
+      "arrival": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+      "minReceived": 9500
+    }
+  },
+  {
+    "id": "m2-the-new-way",
+    "title": "The new way",
+    "brief": "Same importer, same $10,000 invoice, one month later. The supplier has mentioned, pointedly, that their other customers pay within two days. This time the naira goes out through the desks and over a chain — and the supplier's account had better see dollars inside the window, guaranteed, not hopefully.",
+    "principal": { "amount": 16500000, "currency": "NGN" },
+    "palette": [
+      "psp-ng-collection",
+      "otc-ng-usdt",
+      "otc-ng-usdc",
+      "chain-tron",
+      "chain-solana",
+      "otc-hk-usd",
+      "issuer-usdc-redeem",
+      "bank-hk-payout",
+      "payout-partner-hk"
+    ],
+    "constraints": {
+      "arrival": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+      "deadlineMinutes": 2880,
+      "minReceived": 9500
+    }
+  },
+  {
+    "id": "m3-two-masters",
+    "title": "Cheap and fast are different axes",
+    "brief": "The CFO read last quarter's FX line and set a ceiling: all-in cost under 3.3%, no exceptions. The supplier still wants payment this week. The bundled service quotes 3.6% and a smile; the bank window quotes 3.0% and three weeks. Neither master will yield. Find the route that satisfies both.",
+    "principal": { "amount": 16500000, "currency": "NGN" },
+    "palette": [
+      "psp-ng-collection",
+      "bank-ng-fx",
+      "swift-wire",
+      "correspondent-bank",
+      "bank-hk-inbound",
+      "otc-ng-usdt",
+      "otc-ng-usdc",
+      "chain-tron",
+      "chain-solana",
+      "otc-hk-usd",
+      "issuer-usdc-redeem",
+      "orchestrator-ngn-usd",
+      "bank-hk-payout",
+      "payout-partner-hk"
+    ],
+    "constraints": {
+      "arrival": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+      "deadlineMinutes": 4320,
+      "maxCostBps": 330
+    }
+  },
+  {
+    "id": "m4-five-million",
+    "title": "Five million dollars",
+    "brief": "The parent company is funding the Hong Kong entity: $5,000,000, already sitting as USDC — because at this size the naira leg is not a transfer, it is a liquidity event that took treasury three weeks to assemble. Your half looks easy: get five million tokens into the bank without hitting a ceiling. Most doors in this corridor are smaller than they look.",
+    "principal": { "amount": 5000000, "currency": "USDC" },
+    "palette": [
+      "chain-solana",
+      "issuer-usdc-redeem",
+      "chain-tron",
+      "otc-hk-usd",
+      "bank-hk-payout",
+      "payout-partner-hk"
+    ],
+    "constraints": {
+      "arrival": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+      "minReceived": 4995000
+    }
+  },
+  {
+    "id": "m5-the-cutoff",
+    "title": "The cut-off",
+    "brief": "The supplier's bank stops crediting inbound payments at nine tomorrow morning — fifteen hours from now — and the shipment leaves the dock only when the money shows. The naira leg is already done: you positioned 10,000 USDT on Tron last week, precisely because deadlines like this exist. Land it before the window closes, guaranteed. 'Probably' does not load containers.",
+    "principal": { "amount": 10000, "currency": "USDT" },
+    "palette": ["chain-tron", "otc-hk-usd", "bank-hk-payout", "payout-partner-hk"],
+    "constraints": {
+      "arrival": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+      "deadlineMinutes": 900,
+      "minReceived": 9900
+    }
+  }
+]

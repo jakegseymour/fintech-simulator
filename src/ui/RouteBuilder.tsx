@@ -1,5 +1,6 @@
 import type { Component, Route } from '../engine/types.ts'
 import { canAppend } from '../engine/evaluate.ts'
+import { formatMoney } from './format.ts'
 
 /**
  * The click-to-add builder.
@@ -18,13 +19,23 @@ import { canAppend } from '../engine/evaluate.ts'
 type Props = {
   palette: Component[]
   route: Route
+  /** True when a mission fixes the principal — the ask is not the player's to edit. */
+  principalLocked: boolean
   onPrincipalChange: (digits: string) => void
   onAdd: (id: string) => void
   onRemove: (index: number) => void
   onClear: () => void
 }
 
-export function RouteBuilder({ palette, route, onPrincipalChange, onAdd, onRemove, onClear }: Props) {
+export function RouteBuilder({
+  palette,
+  route,
+  principalLocked,
+  onPrincipalChange,
+  onAdd,
+  onRemove,
+  onClear,
+}: Props) {
   const amount = route.principal.amount
 
   return (
@@ -33,17 +44,21 @@ export function RouteBuilder({ palette, route, onPrincipalChange, onAdd, onRemov
 
       <label className="principal">
         <span className="principal-label">Sending</span>
-        <span className="principal-field">
-          <span aria-hidden="true">₦</span>
-          <input
-            inputMode="numeric"
-            placeholder="0"
-            aria-label="Amount to send, in naira"
-            // The state is a digit string; the commas are display only.
-            value={amount > 0 ? amount.toLocaleString('en-US') : ''}
-            onChange={(e) => onPrincipalChange(e.target.value.replace(/[^0-9]/g, '').slice(0, 12))}
-          />
-        </span>
+        {principalLocked ? (
+          <span className="principal-fixed">{formatMoney(route.principal)}</span>
+        ) : (
+          <span className="principal-field">
+            <span aria-hidden="true">₦</span>
+            <input
+              inputMode="numeric"
+              placeholder="0"
+              aria-label="Amount to send, in naira"
+              // The state is a digit string; the commas are display only.
+              value={amount > 0 ? amount.toLocaleString('en-US') : ''}
+              onChange={(e) => onPrincipalChange(e.target.value.replace(/[^0-9]/g, '').slice(0, 12))}
+            />
+          </span>
+        )}
       </label>
 
       <div className="route-line">

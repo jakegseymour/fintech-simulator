@@ -1,4 +1,4 @@
-import type { AssetForm, Component, ComponentRole, CurrencyCode, Venue } from './types.ts'
+import type { AssetForm, Component, ComponentRole, CurrencyCode, Mission, Venue } from './types.ts'
 
 /**
  * Runtime validation for component data.
@@ -46,6 +46,17 @@ function oneOf(v: unknown, list: readonly string[]): boolean {
   return typeof v === 'string' && list.includes(v)
 }
 
+/** Validate one asset triple; report problems through `bad` under `label.*`. */
+function checkAsset(asset: unknown, label: string, bad: (message: string) => void): void {
+  if (!isRecord(asset)) {
+    bad(`${label} must be an asset object`)
+    return
+  }
+  if (!oneOf(asset.currency, CURRENCIES)) bad(`${label}.currency must be one of ${CURRENCIES.join(', ')}`)
+  if (!oneOf(asset.form, FORMS)) bad(`${label}.form must be one of ${FORMS.join(', ')}`)
+  if (!oneOf(asset.venue, VENUES)) bad(`${label}.venue must be one of ${VENUES.join(', ')}`)
+}
+
 export function validateComponents(raw: unknown): Component[] {
   if (!Array.isArray(raw)) {
     throw new Error('Component data must be a JSON array.')
@@ -71,16 +82,8 @@ export function validateComponents(raw: unknown): Component[] {
     if (!oneOf(c.role, ROLES)) bad(`role must be one of ${ROLES.join(', ')}`)
     if (!isNonEmptyString(c.justification)) bad('justification must be a non-empty string — every node has to justify itself')
 
-    for (const side of ['accepts', 'emits'] as const) {
-      const asset = c[side]
-      if (!isRecord(asset)) {
-        bad(`${side} must be an asset object`)
-        continue
-      }
-      if (!oneOf(asset.currency, CURRENCIES)) bad(`${side}.currency must be one of ${CURRENCIES.join(', ')}`)
-      if (!oneOf(asset.form, FORMS)) bad(`${side}.form must be one of ${FORMS.join(', ')}`)
-      if (!oneOf(asset.venue, VENUES)) bad(`${side}.venue must be one of ${VENUES.join(', ')}`)
-    }
+    checkAsset(c.accepts, 'accepts', bad)
+    checkAsset(c.emits, 'emits', bad)
 
     if (!isRecord(c.fee)) {
       bad('fee must be an object')
@@ -171,4 +174,73 @@ export function validateComponents(raw: unknown): Component[] {
   // The checks above are exactly the Component contract, so this cast is now
   // a conclusion rather than a promise.
   return raw as Component[]
+}
+
+/**
+ * Validate mission data. Takes the known component ids so a mission cannot
+ * reference a palette entry that does not exist — the cross-file invariant a
+ * type system can't see.
+ */
+export function validateMissions(raw: unknown, knownComponentIds: ReadonlySet<string>): Mission[] {
+  if (!Array.isArray(raw)) {
+    throw new Error('Mission data must be a JSON array.')
+  }
+
+  const errors: string[] = []
+  const seenIds = new Set<string>()
+
+  raw.forEach((m, index) => {
+    const id = isRecord(m) && isNonEmptyString(m.id) ? m.id : `#${index}`
+    const bad = (message: string) => errors.push(`missions[${index}] (${id}): ${message}`)
+
+    if (!isRecord(m)) {
+      bad('must be an object')
+      return
+    }
+
+    if (!isNonEmptyString(m.id)) bad('id must be a non-empty string')
+    else if (seenIds.has(m.id)) bad('duplicate id')
+    else seenIds.add(m.id)
+
+    if (!isNonEmptyString(m.title)) bad('title must be a non-empty string')
+    if (!isNonEmptyString(m.brief)) bad('brief must be a non-empty string — the situation is the mission')
+
+    if (!isRecord(m.principal)) {
+      bad('principal must be a money object')
+    } else {
+      if (!(typeof m.principal.amount === 'number' && m.principal.amount > 0))
+        bad('principal.amount must be a number > 0')
+      if (!oneOf(m.principal.currency, CURRENCIES))
+        bad(`principal.currency must be one of ${CURRENCIES.join(', ')}`)
+    }
+
+    if (!Array.isArray(m.palette) || m.palette.length === 0 || m.palette.some((p) => !isNonEmptyString(p))) {
+      bad('palette must be a non-empty array of component ids')
+    } else {
+      const seen = new Set<string>()
+      for (const componentId of m.palette) {
+        if (!knownComponentIds.has(componentId)) bad(`palette references unknown component "${componentId}"`)
+        if (seen.has(componentId)) bad(`palette lists "${componentId}" twice`)
+        seen.add(componentId)
+      }
+    }
+
+    if (!isRecord(m.constraints)) {
+      bad('constraints must be an object')
+    } else {
+      checkAsset(m.constraints.arrival, 'constraints.arrival', bad)
+      if (m.constraints.deadlineMinutes !== undefined && !isNumberAtLeast(m.constraints.deadlineMinutes, 1))
+        bad('constraints.deadlineMinutes, when present, must be a number ≥ 1')
+      if (m.constraints.maxCostBps !== undefined && !isNumberAtLeast(m.constraints.maxCostBps, 0))
+        bad('constraints.maxCostBps, when present, must be a number ≥ 0')
+      if (m.constraints.minReceived !== undefined && !isNumberAtLeast(m.constraints.minReceived, 0))
+        bad('constraints.minReceived, when present, must be a number ≥ 0')
+    }
+  })
+
+  if (errors.length > 0) {
+    throw new Error(`Mission data failed validation:\n- ${errors.join('\n- ')}`)
+  }
+
+  return raw as Mission[]
 }

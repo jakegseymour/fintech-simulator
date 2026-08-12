@@ -191,6 +191,55 @@ export type Route = {
   hops: Component[]
 }
 
+/* ------------------------------------------------------------------ *
+ * Missions
+ * ------------------------------------------------------------------ */
+
+/**
+ * What a mission demands. `arrival` is required — every mission knows where
+ * the money must land, as a full asset triple, because "USD" arriving as
+ * tokens in a wallet is not the mission accomplished.
+ */
+export type MissionConstraints = {
+  arrival: Asset
+  /** Worst-case route time must fit inside this. Guaranteed, not hopeful. */
+  deadlineMinutes?: number
+  /** Ceiling on totalCostBps. */
+  maxCostBps?: number
+  /** The recipient must receive at least this much, in the arrival currency. */
+  minReceived?: number
+}
+
+/**
+ * A mission: a situation in words, a fixed ask, a restricted palette, and
+ * constraints. Pure data — the arc is authored as JSON and validated at load
+ * exactly like components.
+ */
+export type Mission = {
+  id: string
+  title: string
+  /** The situation. Prose, second person, no numbers the constraints don't back. */
+  brief: string
+  principal: Money
+  /** Component ids available in this mission's palette. */
+  palette: string[]
+  constraints: MissionConstraints
+}
+
+/** One constraint, judged, with the verdict explained in words. */
+export type ConstraintVerdict = {
+  id: 'arrival' | 'deadline' | 'cost' | 'amount'
+  label: string
+  /** true = met, false = failed, null = not judgeable until the route completes. */
+  met: boolean | null
+  explanation: string
+}
+
+export type MissionVerdict = {
+  accomplished: boolean
+  verdicts: ConstraintVerdict[]
+}
+
 /** A reason the route does not work. */
 export type RouteBreak = {
   /** Index of the hop where it breaks; -1 means the route's entry point. */
@@ -229,6 +278,9 @@ export type Evaluation = {
   sent: Money
   /** What the recipient gets. Null if the route breaks before the end. */
   received: Money | null
+  /** The asset the last hop hands over, when the route completes. What
+      "received" *is*, not just how much of it. */
+  finalAsset: Asset | null
   /** What the recipient would get at mid-market with no fees at all. */
   idealReceived: Money | null
   /** Total cost as basis points of the ideal. 250 = you lost 2.5% to the route. */
