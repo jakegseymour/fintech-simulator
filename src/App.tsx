@@ -1,6 +1,7 @@
 import './App.css'
 import { evaluate } from './engine/evaluate.ts'
 import { hardcodedRoute } from './routes/hardcoded.ts'
+import { EvaluationView } from './ui/EvaluationView.tsx'
 
 const buildDate = new Date(__BUILD_TIME__)
 
@@ -20,15 +21,17 @@ function App() {
         </p>
       </header>
 
-      <section className="status">
-        <h2>Evaluator output — raw</h2>
-        <p>
-          One hardcoded route through five components, evaluated by a pure
-          function. No route builder and no formatting yet: this is the engine's
-          actual return value, printed as-is.
-        </p>
+      <p className="route-note">
+        One route, hardcoded until the builder exists: the stablecoin path,
+        read out by the evaluator below.
+      </p>
+
+      <EvaluationView evaluation={result} />
+
+      <details className="raw-wrap">
+        <summary>Engine output, raw</summary>
         <pre className="raw">{JSON.stringify(result, null, 2)}</pre>
-      </section>
+      </details>
 
       <footer>
         <p className="disclaimer">

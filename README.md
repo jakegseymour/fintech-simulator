@@ -14,10 +14,12 @@ The point is to **operate** the financial system, not inspect it.
 
 ## Status
 
-**Session 2 complete.** The evaluator exists and works. `evaluate(route)` is a
-pure function over 5 illustrative components and one hardcoded route; the page
-prints its return value raw. No route builder, no missions, no formatted output
-yet — those are later sessions.
+**Session 3 complete.** The evaluator's output is now readable: an outcome
+row (sent / received / route cost / time), the route hop by hop with each
+node's justification and costs, the binding capacity, where the risk sits,
+and what can go wrong — all in words. The raw JSON survives behind a
+disclosure at the bottom. Route still hardcoded; the click-to-add builder
+and missions are later sessions.
 
 | File | What it is |
 | ---- | ---------- |
@@ -25,6 +27,8 @@ yet — those are later sessions.
 | [`src/engine/evaluate.ts`](src/engine/evaluate.ts) | `evaluate(route)`, the pure function |
 | [`src/data/components.json`](src/data/components.json) | 5 components, illustrative figures |
 | [`src/routes/hardcoded.ts`](src/routes/hardcoded.ts) | The one route, temporary until the builder exists |
+| [`src/ui/EvaluationView.tsx`](src/ui/EvaluationView.tsx) | The view — a pure function of the engine's output |
+| [`src/ui/format.ts`](src/ui/format.ts) | Money / time / bps display helpers |
 
 ## Architecture
 
