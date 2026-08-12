@@ -1,0 +1,159 @@
+[
+  {
+    "id": "psp-ng-collection",
+    "name": "Nigerian collection PSP",
+    "role": "collection",
+    "justification": "The sender's money starts in their own bank account; something has to pull it out and pool it before any of the rest can happen.",
+    "accepts": { "currency": "NGN", "form": "bank-balance", "venue": "NG" },
+    "emits": { "currency": "NGN", "form": "bank-balance", "venue": "NG" },
+    "fee": { "percentBps": 50, "fixed": 100 },
+    "time": { "minMinutes": 2, "maxMinutes": 30, "availability": "24/7" },
+    "capacity": {
+      "maxPerTransaction": 50000000,
+      "currency": "NGN",
+      "reason": "Per-transfer ceiling on the NIP instant rails; larger amounts have to be split or moved as a bulk settlement."
+    },
+    "riskScore": 1,
+    "riskFactors": [
+      "Sender's bank can decline the debit with no reason given",
+      "Instant rails occasionally queue during national peak hours"
+    ],
+    "failureModes": [
+      {
+        "id": "debit-declined",
+        "label": "Debit declined at source",
+        "trigger": "Sender's bank blocks the pull, usually for a limit or a fraud rule",
+        "consequence": "Route never starts. No money moves and no fee is charged."
+      }
+    ]
+  },
+  {
+    "id": "otc-ng-usdt",
+    "name": "Lagos OTC desk (NGN → USDT)",
+    "role": "fx",
+    "justification": "There is no way to send naira abroad directly at a sensible rate. This is where the corridor's real cost lives, and where the dollar leg begins.",
+    "accepts": { "currency": "NGN", "form": "bank-balance", "venue": "NG" },
+    "emits": { "currency": "USDT", "form": "token", "venue": "TRON" },
+    "fee": { "percentBps": 25, "fixed": 0 },
+    "fx": { "midRate": 0.00060606, "spreadBps": 180 },
+    "time": { "minMinutes": 30, "maxMinutes": 240, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 80000000,
+      "currency": "NGN",
+      "reason": "The desk can only sell as many dollars as it has bought that day. Naira liquidity is the binding constraint in this corridor, not technology."
+    },
+    "riskScore": 4,
+    "riskFactors": [
+      "Quoted rate is held for minutes, not hours",
+      "Desk is taking principal risk between your payment and their delivery",
+      "Spread widens sharply when the parallel market moves"
+    ],
+    "failureModes": [
+      {
+        "id": "rate-expired",
+        "label": "Quote expires before funding lands",
+        "trigger": "Collection takes longer than the desk's quote window",
+        "consequence": "Rate is re-struck at the current level, usually worse. The route completes but costs more than modelled."
+      },
+      {
+        "id": "desk-short",
+        "label": "Desk runs out of dollars",
+        "trigger": "Transaction size exceeds the desk's inventory for the day",
+        "consequence": "Fills partially or not at all. Naira sits with the desk until they can source the balance."
+      }
+    ]
+  },
+  {
+    "id": "chain-tron",
+    "name": "Tron network transfer",
+    "role": "transfer",
+    "justification": "Carries the dollar value across the border in minutes for a flat fee that does not care whether it is moving $100 or $5M.",
+    "accepts": { "currency": "USDT", "form": "token", "venue": "TRON" },
+    "emits": { "currency": "USDT", "form": "token", "venue": "TRON" },
+    "fee": { "percentBps": 0, "fixed": 2 },
+    "time": { "minMinutes": 1, "maxMinutes": 5, "availability": "24/7" },
+    "capacity": {
+      "maxPerTransaction": 100000000,
+      "currency": "USDT",
+      "reason": "No protocol ceiling worth modelling. The chain is the one part of this route that does not care about size."
+    },
+    "riskScore": 2,
+    "riskFactors": [
+      "Transfers are irreversible once signed",
+      "Sending to an address on the wrong network destroys the funds",
+      "Fee is paid in TRX, so a wallet with no TRX cannot move its own USDT"
+    ],
+    "failureModes": [
+      {
+        "id": "wrong-network",
+        "label": "Sent on the wrong network",
+        "trigger": "Recipient address is an ERC-20 address rather than TRC-20",
+        "consequence": "Funds are unrecoverable. This is the single most expensive mistake available in the whole route."
+      },
+      {
+        "id": "no-gas",
+        "label": "Wallet cannot pay for energy",
+        "trigger": "Sending wallet holds USDT but no TRX and has no rented energy",
+        "consequence": "Transfer will not broadcast. Route stalls until the wallet is funded."
+      }
+    ]
+  },
+  {
+    "id": "otc-hk-usd",
+    "name": "Hong Kong liquidity desk (USDT → USD)",
+    "role": "fx",
+    "justification": "The recipient wants dollars in a bank account, not tokens in a wallet. Something has to take the other side of that and it has to be regulated to bank it.",
+    "accepts": { "currency": "USDT", "form": "token", "venue": "TRON" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "fee": { "percentBps": 20, "fixed": 0, "minimum": 25 },
+    "fx": { "midRate": 1.0, "spreadBps": 40 },
+    "time": { "minMinutes": 60, "maxMinutes": 720, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 2000000,
+      "currency": "USDT",
+      "reason": "Above this the desk has to pre-agree the trade; their banking partner reviews anything larger before crediting."
+    },
+    "riskScore": 3,
+    "riskFactors": [
+      "Compliance review can hold funds without warning",
+      "Desk's own bank may reject the payout if the token history looks tainted",
+      "USDT is treated as par with USD here, which is an assumption, not a guarantee"
+    ],
+    "failureModes": [
+      {
+        "id": "compliance-hold",
+        "label": "Compliance hold on receipt",
+        "trigger": "Source-of-funds review triggered by size or on-chain history",
+        "consequence": "Funds are frozen pending documents. Time cost is days, not hours, and the deadline is gone."
+      }
+    ]
+  },
+  {
+    "id": "bank-hk-payout",
+    "name": "Hong Kong bank payout",
+    "role": "payout",
+    "justification": "Last mile. Moves the balance from the desk's account into the recipient's own, which is the only step the recipient actually sees.",
+    "accepts": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "emits": { "currency": "USD", "form": "bank-balance", "venue": "HK" },
+    "fee": { "percentBps": 0, "fixed": 8 },
+    "time": { "minMinutes": 30, "maxMinutes": 1440, "availability": "business-hours" },
+    "capacity": {
+      "maxPerTransaction": 5000000,
+      "currency": "USD",
+      "reason": "Local clearing limit. Larger payments go by RTGS on a slower cycle."
+    },
+    "riskScore": 2,
+    "riskFactors": [
+      "Name mismatch on the beneficiary returns the payment",
+      "Cut-off times mean a late instruction lands the next working day"
+    ],
+    "failureModes": [
+      {
+        "id": "beneficiary-mismatch",
+        "label": "Beneficiary name mismatch",
+        "trigger": "Account name does not match the instruction exactly",
+        "consequence": "Payment is returned, minus fees, after several days. Nobody is told until it bounces."
+      }
+    ]
+  }
+]

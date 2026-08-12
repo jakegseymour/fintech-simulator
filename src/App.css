@@ -41,6 +41,21 @@ h1 {
   margin-bottom: 0.35rem;
 }
 
+/* Deliberately unstyled beyond containment — this is the engine's raw output,
+   not a view. Formatting it is session 3's job. */
+.raw {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  max-height: 32rem;
+  overflow: auto;
+}
+
 footer {
   margin-top: auto;
   padding-top: 2rem;

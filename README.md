@@ -14,9 +14,17 @@ The point is to **operate** the financial system, not inspect it.
 
 ## Status
 
-**Session 1 complete.** Vite + React + TypeScript scaffold, deployed to Vercel on
-push to `main`. No engine, no components, no missions yet — the page is a
-placeholder that proves the deploy pipeline works.
+**Session 2 complete.** The evaluator exists and works. `evaluate(route)` is a
+pure function over 5 illustrative components and one hardcoded route; the page
+prints its return value raw. No route builder, no missions, no formatted output
+yet — those are later sessions.
+
+| File | What it is |
+| ---- | ---------- |
+| [`src/engine/types.ts`](src/engine/types.ts) | The vocabulary — components, assets, routes, results |
+| [`src/engine/evaluate.ts`](src/engine/evaluate.ts) | `evaluate(route)`, the pure function |
+| [`src/data/components.json`](src/data/components.json) | 5 components, illustrative figures |
+| [`src/routes/hardcoded.ts`](src/routes/hardcoded.ts) | The one route, temporary until the builder exists |
 
 ## Architecture
 

@@ -1,6 +1,12 @@
 import './App.css'
+import { evaluate } from './engine/evaluate.ts'
+import { hardcodedRoute } from './routes/hardcoded.ts'
 
 const buildDate = new Date(__BUILD_TIME__)
+
+// Evaluated once at module load. The route is a constant and evaluate() is
+// pure, so there is nothing here for React to re-run.
+const result = evaluate(hardcodedRoute)
 
 function App() {
   return (
@@ -15,11 +21,13 @@ function App() {
       </header>
 
       <section className="status">
-        <h2>Under construction</h2>
+        <h2>Evaluator output — raw</h2>
         <p>
-          The deploy pipeline is live. The evaluator, components, and missions
-          are not built yet.
+          One hardcoded route through five components, evaluated by a pure
+          function. No route builder and no formatting yet: this is the engine's
+          actual return value, printed as-is.
         </p>
+        <pre className="raw">{JSON.stringify(result, null, 2)}</pre>
       </section>
 
       <footer>
