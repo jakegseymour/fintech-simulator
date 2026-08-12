@@ -1,6 +1,6 @@
-import type { Mission, MissionVerdict } from '../engine/types.ts'
+import type { Mission, MissionVerdict, ShockResult } from '../engine/types.ts'
 import { describeAsset } from '../engine/evaluate.ts'
-import { formatMoney } from './format.ts'
+import { formatMinutesRange, formatMoney } from './format.ts'
 
 /**
  * Mission picker and brief. Stateless, like everything else in ui/ — the
@@ -12,7 +12,13 @@ type Props = {
   missions: Mission[]
   selectedId: string | null
   verdict: MissionVerdict | null
+  /** Shock missions have a commitment moment: the route is a plan until sent. */
+  awaitingSend: boolean
+  canSend: boolean
+  /** The shock that has fired, if one has. */
+  shock: ShockResult | null
   onSelect: (id: string | null) => void
+  onSend: () => void
 }
 
 /** ✓ / ✗ / ○ — the words beside them carry the meaning; the mark is a glance. */
@@ -28,7 +34,16 @@ function verdictClass(met: boolean | null): string {
   return 'verdict verdict-pending'
 }
 
-export function MissionPanel({ missions, selectedId, verdict, onSelect }: Props) {
+export function MissionPanel({
+  missions,
+  selectedId,
+  verdict,
+  awaitingSend,
+  canSend,
+  shock,
+  onSelect,
+  onSend,
+}: Props) {
   const mission = missions.find((m) => m.id === selectedId) ?? null
 
   return (
@@ -62,8 +77,28 @@ export function MissionPanel({ missions, selectedId, verdict, onSelect }: Props)
           <h3>{mission.title}</h3>
           <p className="mission-brief">{mission.brief}</p>
           <p className="mission-ask">
-            {formatMoney(mission.principal)} → {describeAsset(mission.constraints.arrival)}
+            {formatMoney({ amount: mission.amount, currency: mission.origin.currency })} →{' '}
+            {describeAsset(mission.constraints.arrival)}
           </p>
+
+          {shock && (
+            <div className="shock" role="alert">
+              <p className="shock-head">
+                The world hits back — <strong>{shock.failure.label}</strong> at{' '}
+                {shock.componentName}
+              </p>
+              <p className="shock-body">
+                {shock.failure.trigger}. {shock.failure.consequence}
+              </p>
+              <p className="shock-stranded">
+                Stranded: {formatMoney({ amount: shock.stranded.amount, currency: shock.stranded.asset.currency })}{' '}
+                as {describeAsset(shock.stranded.asset)}
+                {shock.elapsedMaxMinutes > 0 &&
+                  ` · ${formatMinutesRange(shock.elapsedMinMinutes, shock.elapsedMaxMinutes)} already spent`}
+                . The route continues from here — the door you planned on is closed today.
+              </p>
+            </div>
+          )}
 
           {verdict && (
             <ul className="verdicts">
@@ -80,7 +115,20 @@ export function MissionPanel({ missions, selectedId, verdict, onSelect }: Props)
             </ul>
           )}
 
-          {verdict?.accomplished && <p className="mission-done">Mission accomplished.</p>}
+          {awaitingSend ? (
+            <div className="send-row">
+              <button type="button" className="send-btn" disabled={!canSend} onClick={onSend}>
+                Send it
+              </button>
+              <span className="send-note">
+                {canSend
+                  ? 'Looks good on paper. Routes are plans until the money moves.'
+                  : 'Complete the route first — nothing to send yet.'}
+              </span>
+            </div>
+          ) : (
+            verdict?.accomplished && <p className="mission-done">Mission accomplished.</p>
+          )}
         </div>
       )}
     </section>

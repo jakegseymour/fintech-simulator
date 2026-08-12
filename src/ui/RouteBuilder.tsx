@@ -21,6 +21,10 @@ type Props = {
   route: Route
   /** True when a mission fixes the principal — the ask is not the player's to edit. */
   principalLocked: boolean
+  /** Hops below this index are committed: the money already moved through them. */
+  lockedCount: number
+  /** A component a shock has closed for the rest of the mission, if any. */
+  closedComponentId: string | null
   onPrincipalChange: (digits: string) => void
   onAdd: (id: string) => void
   onRemove: (index: number) => void
@@ -31,12 +35,14 @@ export function RouteBuilder({
   palette,
   route,
   principalLocked,
+  lockedCount,
+  closedComponentId,
   onPrincipalChange,
   onAdd,
   onRemove,
   onClear,
 }: Props) {
-  const amount = route.principal.amount
+  const amount = route.amount
 
   return (
     <section className="builder">
@@ -45,7 +51,9 @@ export function RouteBuilder({
       <label className="principal">
         <span className="principal-label">Sending</span>
         {principalLocked ? (
-          <span className="principal-fixed">{formatMoney(route.principal)}</span>
+          <span className="principal-fixed">
+            {formatMoney({ amount: route.amount, currency: route.origin.currency })}
+          </span>
         ) : (
           <span className="principal-field">
             <span aria-hidden="true">₦</span>
@@ -66,23 +74,30 @@ export function RouteBuilder({
           <p className="route-empty">No hops yet — click components below to add them.</p>
         ) : (
           <ol className="route-chips" aria-label="Route so far">
-            {route.hops.map((hop, i) => (
-              <li className="route-chip" key={`${hop.id}-${i}`}>
-                <span className="route-chip-n">{i + 1}</span>
-                {hop.name}
-                <button
-                  type="button"
-                  className="route-chip-x"
-                  onClick={() => onRemove(i)}
-                  aria-label={`Remove ${hop.name}`}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
+            {route.hops.map((hop, i) => {
+              // Committed hops are history: the money already moved through
+              // them, so there is nothing to remove.
+              const locked = i < lockedCount
+              return (
+                <li className={locked ? 'route-chip route-chip-locked' : 'route-chip'} key={`${hop.id}-${i}`}>
+                  <span className="route-chip-n">{locked ? '✓' : i + 1}</span>
+                  {hop.name}
+                  {!locked && (
+                    <button
+                      type="button"
+                      className="route-chip-x"
+                      onClick={() => onRemove(i)}
+                      aria-label={`Remove ${hop.name}`}
+                    >
+                      ×
+                    </button>
+                  )}
+                </li>
+              )
+            })}
           </ol>
         )}
-        {route.hops.length > 0 && (
+        {route.hops.length > lockedCount && (
           <button type="button" className="route-clear" onClick={onClear}>
             clear
           </button>
@@ -91,14 +106,23 @@ export function RouteBuilder({
 
       <ul className="palette">
         {palette.map((c) => {
+          const closed = c.id === closedComponentId
           const fits = canAppend(route, c)
           return (
             <li key={c.id}>
               <button type="button" className="palette-item" onClick={() => onAdd(c.id)}>
                 <span className="palette-name">{c.name}</span>
                 <span className="palette-role">{c.role}</span>
-                <span className={fits ? 'palette-fit' : 'palette-fit palette-fit-no'}>
-                  {fits ? '✓ connects' : 'won’t connect'}
+                <span
+                  className={
+                    closed
+                      ? 'palette-fit palette-fit-closed'
+                      : fits
+                        ? 'palette-fit'
+                        : 'palette-fit palette-fit-no'
+                  }
+                >
+                  {closed ? '✗ closed today' : fits ? '✓ connects' : 'won’t connect'}
                 </span>
               </button>
             </li>

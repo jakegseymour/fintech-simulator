@@ -185,9 +185,18 @@ export type Component = {
  * Routes and results
  * ------------------------------------------------------------------ */
 
-/** What the player built: a starting amount and an ordered list of components. */
+/**
+ * What the player built: an amount, the asset it starts as, and an ordered
+ * list of components.
+ *
+ * `origin` is a full asset triple, not just a currency — a route that begins
+ * with "USDT on Tron" (pre-positioned treasury, or money stranded mid-journey
+ * by a shock) starts from a real place, and the first hop has to accept
+ * exactly that, the same way every later hop does.
+ */
 export type Route = {
-  principal: Money
+  amount: number
+  origin: Asset
   hops: Component[]
 }
 
@@ -211,6 +220,16 @@ export type MissionConstraints = {
 }
 
 /**
+ * A mid-route shock: the world hitting back, as authored data. When a sent
+ * route includes the named component, its named failure mode fires there —
+ * deterministically, because a mission is a scenario, not a slot machine.
+ */
+export type Shock = {
+  componentId: string
+  failureId: string
+}
+
+/**
  * A mission: a situation in words, a fixed ask, a restricted palette, and
  * constraints. Pure data — the arc is authored as JSON and validated at load
  * exactly like components.
@@ -220,10 +239,28 @@ export type Mission = {
   title: string
   /** The situation. Prose, second person, no numbers the constraints don't back. */
   brief: string
-  principal: Money
+  amount: number
+  /** The asset the sender holds at the start. */
+  origin: Asset
   /** Component ids available in this mission's palette. */
   palette: string[]
   constraints: MissionConstraints
+  /** Present on missions where the plan is not the journey. */
+  shock?: Shock
+}
+
+/** Where a shock left the money: the fact of the strike, in engine terms. */
+export type ShockResult = {
+  /** Index of the struck hop in the sent route. */
+  atHopIndex: number
+  componentId: string
+  componentName: string
+  failure: FailureMode
+  /** The money as it stands, stranded where the failure caught it. */
+  stranded: { amount: number; asset: Asset }
+  /** Time already spent reaching the strike point. */
+  elapsedMinMinutes: number
+  elapsedMaxMinutes: number
 }
 
 /** One constraint, judged, with the verdict explained in words. */
@@ -244,7 +281,7 @@ export type MissionVerdict = {
 export type RouteBreak = {
   /** Index of the hop where it breaks; -1 means the route's entry point. */
   hopIndex: number
-  kind: 'no-hops' | 'nothing-to-send' | 'principal-mismatch' | 'asset-mismatch' | 'over-capacity'
+  kind: 'no-hops' | 'nothing-to-send' | 'origin-mismatch' | 'asset-mismatch' | 'over-capacity'
   /** Plain-language explanation. The product is the explanation, not the number. */
   explanation: string
 }

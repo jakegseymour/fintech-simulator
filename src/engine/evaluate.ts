@@ -36,7 +36,7 @@ export function describeAsset(a: Asset): string {
  */
 export function canAppend(route: Route, next: Component): boolean {
   const tail = route.hops.at(-1)
-  if (!tail) return route.principal.currency === next.accepts.currency
+  if (!tail) return assetsMatch(route.origin, next.accepts)
   return assetsMatch(tail.emits, next.accepts)
 }
 
@@ -69,6 +69,8 @@ export function evaluate(route: Route): Evaluation {
   const riskFactors: { componentId: string; factor: string }[] = []
   const failurePoints: { componentId: string; failure: FailureMode }[] = []
 
+  const sent: Money = { amount: route.amount, currency: route.origin.currency }
+
   // Empty route: nothing to say, and no pretending otherwise.
   if (route.hops.length === 0) {
     return {
@@ -81,7 +83,7 @@ export function evaluate(route: Route): Evaluation {
         },
       ],
       hops: [],
-      sent: route.principal,
+      sent,
       received: null,
       finalAsset: null,
       idealReceived: null,
@@ -96,9 +98,9 @@ export function evaluate(route: Route): Evaluation {
     }
   }
 
-  // Sending nothing is not a route, and fixed fees on a zero principal would
-  // otherwise walk the amount negative — a nonsense the engine refuses to emit.
-  if (route.principal.amount <= 0) {
+  // Sending nothing is not a route, and fixed fees on a zero amount would
+  // otherwise walk the money negative — a nonsense the engine refuses to emit.
+  if (route.amount <= 0) {
     breaks.push({
       hopIndex: -1,
       kind: 'nothing-to-send',
@@ -106,21 +108,23 @@ export function evaluate(route: Route): Evaluation {
     })
   }
 
-  // The sender's money has to be something the first component will take.
+  // The sender's money has to be exactly what the first component takes — the
+  // same three-axis check every later hop faces. A route starting from USDT
+  // on Tron cannot begin at a naira desk.
   const entry = route.hops[0]
-  if (route.principal.currency !== entry.accepts.currency) {
+  if (!assetsMatch(route.origin, entry.accepts)) {
     breaks.push({
       hopIndex: -1,
-      kind: 'principal-mismatch',
+      kind: 'origin-mismatch',
       explanation:
-        `The sender is holding ${route.principal.currency}, but ${entry.name} ` +
+        `The sender is holding ${describeAsset(route.origin)}, but ${entry.name} ` +
         `only accepts ${describeAsset(entry.accepts)}.`,
     })
   }
 
-  let running: Money = { ...route.principal }
+  let running: Money = { ...sent }
   // The counterfactual: the same journey with no fees and no spread.
-  let ideal = route.principal.amount
+  let ideal = route.amount
 
   let minMinutes = 0
   let maxMinutes = 0
@@ -230,7 +234,7 @@ export function evaluate(route: Route): Evaluation {
     valid,
     breaks,
     hops,
-    sent: route.principal,
+    sent,
     received,
     finalAsset: valid ? route.hops[route.hops.length - 1].emits : null,
     idealReceived,

@@ -1,6 +1,8 @@
 import type { Component } from './types.ts'
 import { validateComponents } from './validate.ts'
-import raw from '../data/components.json'
+// The `with` attribute is Node's requirement for JSON modules; Vite accepts
+// it too. Keeping it means the engine runs directly under Node for tests.
+import raw from '../data/components.json' with { type: 'json' }
 
 /**
  * The one place component data crosses from JSON into the typed engine.

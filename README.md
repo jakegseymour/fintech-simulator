@@ -14,14 +14,18 @@ The point is to **operate** the financial system, not inspect it.
 
 ## Status
 
-**Session 6 complete.** Missions 1–5 of the arc are playable: pick a mission
-and it fixes the ask, restricts the palette, and judges your route live —
-each constraint explained in words by `judgeMission()`, a pure function like
-the evaluator. The arc: the old way → the new way under a two-day guarantee →
-a cost ceiling and a deadline at once → $5M where most doors are too small →
-a fifteen-hour cut-off paid for by last week's treasury positioning. Free
-play remains the default. Remaining for V1: mission 6, the mid-route shock
-that forces a reroute — the failure-injection mechanic.
+**V1 complete — session 7.** All six missions are playable, including the
+mid-route shock: mission 6 lets you plan the obvious route, commit it, and
+then deal with the desk running dry — money stranded mid-corridor in a
+committed hop, the failed door closed for the day, and the reroute judged on
+the combined journey. Shocks are authored mission data, deterministic, not
+dice. Routes now start from a full asset triple (`amount` + `origin`), which
+is what makes "continue from where it stranded" the same operation as
+"start from pre-positioned treasury".
+
+Both load-bearing mechanics from the V1 declaration survived contact:
+every node justifies itself on its card, and failures inject mid-route with
+the reasons stated in words.
 
 | File | What it is |
 | ---- | ---------- |
@@ -30,7 +34,8 @@ that forces a reroute — the failure-injection mechanic.
 | [`src/data/components.json`](src/data/components.json) | 14 components, researched, illustrative figures |
 | [`src/engine/validate.ts`](src/engine/validate.ts) | Runtime validation at the JSON boundary |
 | [`src/engine/judge.ts`](src/engine/judge.ts) | `judgeMission(mission, evaluation)`, verdicts in words |
-| [`src/data/missions.json`](src/data/missions.json) | The mission arc, 5 of 6 |
+| [`src/engine/shock.ts`](src/engine/shock.ts) | `applyShock(route, shock)` — where the strike lands |
+| [`src/data/missions.json`](src/data/missions.json) | The mission arc, all 6 |
 | [`src/ui/MissionPanel.tsx`](src/ui/MissionPanel.tsx) | Picker, brief, and live verdicts |
 | [`src/ui/RouteBuilder.tsx`](src/ui/RouteBuilder.tsx) | The click-to-add builder — stateless; state lives in `App` |
 | [`src/ui/EvaluationView.tsx`](src/ui/EvaluationView.tsx) | The view — a pure function of the engine's output |

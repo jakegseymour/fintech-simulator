@@ -33,6 +33,16 @@ export function judgeMission(mission: Mission, evaluation: Evaluation): MissionV
   const c = mission.constraints
   const verdicts: ConstraintVerdict[] = []
 
+  // Cost and amount are meaningless until the route delivers the arrival
+  // asset: a stranded route "receives" whatever currency it stopped in, and
+  // comparing that against a USD threshold would be the exact category error
+  // the asset triple exists to prevent. Deadline is the one constraint that
+  // can fail early — time already spent is spent in any currency.
+  const delivered =
+    evaluation.valid &&
+    evaluation.finalAsset !== null &&
+    assetsMatch(evaluation.finalAsset, c.arrival)
+
   // Arrival — always judged. An invalid route delivers nothing, which is a
   // failure, not a pending state.
   {
@@ -72,12 +82,15 @@ export function judgeMission(mission: Mission, evaluation: Evaluation): MissionV
           ? `Worst case is ${duration(evaluation.maxMinutes)} against a ${duration(c.deadlineMinutes)} window. Best case is ${duration(evaluation.minMinutes)} — but possible is not guaranteed, and the mission says guaranteed.`
           : `The hops so far already carry ${duration(evaluation.maxMinutes)} of worst-case time. Over the clock before the route even completes.`,
       })
-    } else if (!evaluation.valid) {
+    } else if (!delivered) {
       verdicts.push({
         id: 'deadline',
         label,
         met: null,
-        explanation: 'Judged when the route completes.',
+        explanation:
+          evaluation.maxMinutes > 0
+            ? `${duration(evaluation.maxMinutes)} of worst-case time spent so far — judged in full when the route reaches the destination.`
+            : 'Judged when the route reaches the destination.',
       })
     } else {
       verdicts.push({
@@ -95,8 +108,13 @@ export function judgeMission(mission: Mission, evaluation: Evaluation): MissionV
 
   if (c.maxCostBps !== undefined) {
     const label = `All-in cost under ${percent(c.maxCostBps)}`
-    if (!evaluation.valid || evaluation.totalCostBps === null) {
-      verdicts.push({ id: 'cost', label, met: null, explanation: 'Judged when the route completes.' })
+    if (!delivered || evaluation.totalCostBps === null) {
+      verdicts.push({
+        id: 'cost',
+        label,
+        met: null,
+        explanation: 'Judged when the route reaches the destination.',
+      })
     } else if (evaluation.totalCostBps <= c.maxCostBps) {
       verdicts.push({
         id: 'cost',
@@ -116,8 +134,13 @@ export function judgeMission(mission: Mission, evaluation: Evaluation): MissionV
 
   if (c.minReceived !== undefined) {
     const label = `At least ${c.minReceived.toLocaleString('en-US')} ${c.arrival.currency} received`
-    if (!evaluation.valid || !evaluation.received) {
-      verdicts.push({ id: 'amount', label, met: null, explanation: 'Judged when the route completes.' })
+    if (!delivered || !evaluation.received) {
+      verdicts.push({
+        id: 'amount',
+        label,
+        met: null,
+        explanation: 'Judged when the route reaches the destination.',
+      })
     } else if (evaluation.received.amount >= c.minReceived) {
       verdicts.push({
         id: 'amount',

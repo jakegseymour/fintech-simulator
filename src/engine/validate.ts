@@ -177,11 +177,12 @@ export function validateComponents(raw: unknown): Component[] {
 }
 
 /**
- * Validate mission data. Takes the known component ids so a mission cannot
- * reference a palette entry that does not exist — the cross-file invariant a
- * type system can't see.
+ * Validate mission data. Takes the component set so a mission cannot
+ * reference a palette entry, shock target, or failure mode that does not
+ * exist — the cross-file invariants a type system can't see.
  */
-export function validateMissions(raw: unknown, knownComponentIds: ReadonlySet<string>): Mission[] {
+export function validateMissions(raw: unknown, componentSet: readonly Component[]): Mission[] {
+  const knownComponentIds = new Set(componentSet.map((c) => c.id))
   if (!Array.isArray(raw)) {
     throw new Error('Mission data must be a JSON array.')
   }
@@ -205,14 +206,8 @@ export function validateMissions(raw: unknown, knownComponentIds: ReadonlySet<st
     if (!isNonEmptyString(m.title)) bad('title must be a non-empty string')
     if (!isNonEmptyString(m.brief)) bad('brief must be a non-empty string — the situation is the mission')
 
-    if (!isRecord(m.principal)) {
-      bad('principal must be a money object')
-    } else {
-      if (!(typeof m.principal.amount === 'number' && m.principal.amount > 0))
-        bad('principal.amount must be a number > 0')
-      if (!oneOf(m.principal.currency, CURRENCIES))
-        bad(`principal.currency must be one of ${CURRENCIES.join(', ')}`)
-    }
+    if (!(typeof m.amount === 'number' && m.amount > 0)) bad('amount must be a number > 0')
+    checkAsset(m.origin, 'origin', bad)
 
     if (!Array.isArray(m.palette) || m.palette.length === 0 || m.palette.some((p) => !isNonEmptyString(p))) {
       bad('palette must be a non-empty array of component ids')
@@ -235,6 +230,25 @@ export function validateMissions(raw: unknown, knownComponentIds: ReadonlySet<st
         bad('constraints.maxCostBps, when present, must be a number ≥ 0')
       if (m.constraints.minReceived !== undefined && !isNumberAtLeast(m.constraints.minReceived, 0))
         bad('constraints.minReceived, when present, must be a number ≥ 0')
+    }
+
+    if (m.shock !== undefined) {
+      if (!isRecord(m.shock)) {
+        bad('shock, when present, must be an object')
+      } else if (!isNonEmptyString(m.shock.componentId) || !isNonEmptyString(m.shock.failureId)) {
+        bad('shock.componentId and shock.failureId must be non-empty strings')
+      } else {
+        const shock = m.shock
+        const struck = componentSet.find((c) => c.id === shock.componentId)
+        if (!struck) {
+          bad(`shock.componentId references unknown component "${shock.componentId}"`)
+        } else {
+          if (!struck.failureModes.some((f) => f.id === shock.failureId))
+            bad(`shock.failureId "${shock.failureId}" is not a failure mode of "${struck.id}"`)
+          if (Array.isArray(m.palette) && !m.palette.includes(struck.id))
+            bad('shock.componentId must be in the mission palette — a shock the player cannot walk into never fires')
+        }
+      }
     }
   })
 

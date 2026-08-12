@@ -2,9 +2,10 @@ import { useState } from 'react'
 import './App.css'
 import { evaluate } from './engine/evaluate.ts'
 import { judgeMission } from './engine/judge.ts'
+import { applyShock } from './engine/shock.ts'
 import { componentById, components } from './engine/components.ts'
 import { missionById, missions } from './engine/missions.ts'
-import type { Route } from './engine/types.ts'
+import type { Asset, Route, ShockResult } from './engine/types.ts'
 import { EvaluationView } from './ui/EvaluationView.tsx'
 import { MissionPanel } from './ui/MissionPanel.tsx'
 import { RouteBuilder } from './ui/RouteBuilder.tsx'
@@ -20,32 +21,63 @@ const INITIAL_HOP_IDS = [
   'bank-hk-payout',
 ]
 
+/** Free play always starts where corridor 01 starts: naira in a Nigerian bank. */
+const FREE_PLAY_ORIGIN: Asset = { currency: 'NGN', form: 'bank-balance', venue: 'NG' }
+
 function App() {
-  // All the state in the app: what the player is sending, the hops they've
-  // clicked together, and which mission (if any) frames the work. The amount
-  // is kept as a digit string because that is what the input field actually
-  // holds; it becomes a number at the moment the Route is assembled.
+  // All the state in the app: the amount being sent, the hops clicked
+  // together, which mission frames the work, and — for shock missions — the
+  // moment of commitment: whether the route was sent, and what the shock did
+  // to it. Everything else is derived during render.
   const [principalDigits, setPrincipalDigits] = useState('16500000')
   const [hopIds, setHopIds] = useState(INITIAL_HOP_IDS)
   const [missionId, setMissionId] = useState<string | null>(null)
+  const [sent, setSent] = useState(false)
+  const [firedShock, setFiredShock] = useState<ShockResult | null>(null)
 
-  // Everything else is derived during render, not stored. A mission fixes the
-  // principal and restricts the palette; free play is the absence of one.
   const mission = missionId === null ? null : missionById(missionId)
   const route: Route = {
-    principal: mission
-      ? mission.principal
-      : { amount: Number(principalDigits || '0'), currency: 'NGN' },
+    amount: mission ? mission.amount : Number(principalDigits || '0'),
+    origin: mission ? mission.origin : FREE_PLAY_ORIGIN,
     hops: hopIds.map(componentById),
   }
-  const result = evaluate(route)
+
+  // Hops before the strike point are committed history. If the player re-adds
+  // the shocked component after the strike, the shock still holds — the door
+  // stays closed, and the evaluation is truncated at the re-entry.
+  const lockedCount = firedShock ? firedShock.atHopIndex : 0
+  const reEntryIndex = firedShock
+    ? hopIds.slice(lockedCount).indexOf(firedShock.componentId)
+    : -1
+  const truncateAt = reEntryIndex >= 0 ? lockedCount + reEntryIndex : null
+  const result =
+    truncateAt !== null
+      ? evaluate({ ...route, hops: route.hops.slice(0, truncateAt) })
+      : evaluate(route)
   const verdict = mission ? judgeMission(mission, result) : null
+
+  // A shock mission's route is a plan until it is sent; the banner and the
+  // shock both wait for that moment.
+  const awaitingSend = mission?.shock !== undefined && !sent
+
+  const send = () => {
+    setSent(true)
+    if (!mission?.shock) return
+    const struck = applyShock(route, mission.shock)
+    if (struck) {
+      setFiredShock(struck)
+      // The plan beyond the strike point is dead; the committed hops stay.
+      setHopIds((prev) => prev.slice(0, struck.atHopIndex))
+    }
+  }
 
   // Switching context resets the board: a mission starts from an empty route,
   // free play starts from the known-good stablecoin path.
   const selectMission = (id: string | null) => {
     setMissionId(id)
     setHopIds(id === null ? INITIAL_HOP_IDS : [])
+    setSent(false)
+    setFiredShock(null)
   }
 
   return (
@@ -68,17 +100,23 @@ function App() {
         missions={missions}
         selectedId={missionId}
         verdict={verdict}
+        awaitingSend={awaitingSend}
+        canSend={awaitingSend && result.valid}
+        shock={firedShock}
         onSelect={selectMission}
+        onSend={send}
       />
 
       <RouteBuilder
         palette={mission ? mission.palette.map(componentById) : components}
         route={route}
         principalLocked={mission !== null}
+        lockedCount={lockedCount}
+        closedComponentId={firedShock ? firedShock.componentId : null}
         onPrincipalChange={setPrincipalDigits}
         onAdd={(id) => setHopIds((prev) => [...prev, id])}
         onRemove={(index) => setHopIds((prev) => prev.filter((_, i) => i !== index))}
-        onClear={() => setHopIds([])}
+        onClear={() => setHopIds((prev) => prev.slice(0, lockedCount))}
       />
 
       <EvaluationView evaluation={result} />
